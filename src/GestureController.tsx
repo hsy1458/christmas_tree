@@ -197,16 +197,33 @@ export default function GestureController({ enabled, debug, onStatus, onGesture,
 
     (async () => {
       onStatus('loading');
+
+      // 线上最常见的失败原因都在这里：非安全上下文、iframe 预览、App 内置浏览器
+      if (!window.isSecureContext) {
+        console.warn('[gesture] 当前页面不是安全上下文，摄像头不可用：请用 https 或 http://127.0.0.1 打开');
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        console.warn('[gesture] 当前环境没有 getUserMedia：可能是 http 页面、内嵌 iframe 预览或 App 内置浏览器');
+      }
+      if (window.self !== window.top) {
+        console.warn('[gesture] 页面运行在 iframe 中：iframe 需要 allow="camera" 才能使用摄像头');
+      }
+
       try {
         const vision = await import('@mediapipe/tasks-vision');
         GestureDrawingUtils = vision.DrawingUtils as unknown as DrawingUtilsCtor;
-        const fileset = await vision.FilesetResolver.forVisionTasks(`${import.meta.env.BASE_URL}mediapipe/wasm`);
+        // 用绝对 URL：MediaPipe 内部按 document 基准解析路径，绝对地址在
+        // GitHub Pages 子路径下更稳，Console/Network 里也能直接看出请求地址
+        const assetBase = new URL(import.meta.env.BASE_URL, document.baseURI);
+        const wasmBase = new URL('mediapipe/wasm', assetBase).href;
+        const modelPath = new URL('mediapipe/gesture_recognizer.task', assetBase).href;
+        const fileset = await vision.FilesetResolver.forVisionTasks(wasmBase);
         if (cancelled) return;
 
         const build = (delegate: 'GPU' | 'CPU') =>
           vision.GestureRecognizer.createFromOptions(fileset, {
             baseOptions: {
-              modelAssetPath: `${import.meta.env.BASE_URL}mediapipe/gesture_recognizer.task`,
+              modelAssetPath: modelPath,
               delegate,
             },
             runningMode: 'VIDEO',
@@ -239,8 +256,11 @@ export default function GestureController({ enabled, debug, onStatus, onGesture,
         await video.play().catch(() => undefined);
         onStatus('ready');
         loop();
-      } catch {
-        if (!cancelled) onStatus('blocked');
+      } catch (error) {
+        if (!cancelled) {
+          console.error('[gesture] 手势初始化失败', error);
+          onStatus('blocked');
+        }
       }
     })();
 

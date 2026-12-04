@@ -19,7 +19,7 @@ const STATUS_TEXT: Record<GestureStatus, string> = {
   loading: 'LOADING GESTURE AI…',
   camera: 'WAITING FOR CAMERA PERMISSION…',
   ready: '张开手散开 · 握拳聚合 · 捏合看照片',
-  blocked: '没有拿到摄像头 · 检查浏览器权限（需要 http://127.0.0.1 打开）',
+  blocked: '手势不可用 · 请用浏览器直接打开 HTTPS 页面并允许摄像头（内嵌预览 / 微信内不支持）',
 };
 
 export default function App() {
