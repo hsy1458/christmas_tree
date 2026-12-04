@@ -8,3 +8,5 @@ dist-ssr
 # 单文件版会把照片内联进去，别提交
 圣诞树.html
 .tooling
+# 忽略 VS Code 本地历史记录文件
+*.history
