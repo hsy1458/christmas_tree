@@ -4,6 +4,7 @@ dist-ssr
 *.local
 .DS_Store
 *.log
+Debug*
 
 # 单文件版会把照片内联进去，别提交
 圣诞树.html
